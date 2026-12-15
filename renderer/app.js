@@ -1,10 +1,30 @@
 const CIRCUMFERENCE = 2 * Math.PI * 43; // ≈ 270.18
 
+// ── Window (Tauri) ───────────────────────────
+// window.__TAURI__ exists because tauri.conf.json sets withGlobalTauri.
+// Opened as a plain file in a browser it is undefined, and these fall back.
+const appWindow = window.__TAURI__?.window.getCurrentWindow();
+
+function closeApp() {
+  if (appWindow) appWindow.close();
+  else window.close();
+}
+
+// Keeps the .app-drag / .app-no-drag semantics: a left-button press drags the
+// window when the nearest marked ancestor is .app-drag and the target is not a control.
+document.addEventListener('mousedown', e => {
+  if (!appWindow || e.button !== 0) return;
+  const region = e.target.closest('.app-drag, .app-no-drag');
+  if (!region || !region.classList.contains('app-drag')) return;
+  if (e.target.closest('button, input, a')) return;
+  appWindow.startDragging();
+});
+
 // ── Audio ────────────────────────────────────
 const SFX = {
-  start:  new Audio('../sounds/start_sound.mp3'),
-  stop:   new Audio('../sounds/stop_count_sound.mp3'),
-  button: new Audio('../sounds/button_sound2.mp3'),
+  start:  new Audio('sounds/start_sound.mp3'),
+  stop:   new Audio('sounds/stop_count_sound.mp3'),
+  button: new Audio('sounds/button_sound2.mp3'),
 };
 
 let volume = 0.75;
@@ -114,7 +134,9 @@ function startTimer() {
   state.endTime = Date.now() + state.timeLeft * 1000;
   state.timer = setInterval(() => {
     if (state.isPaused) return;
-    state.timeLeft = Math.max(0, Math.round((state.endTime - Date.now()) / 1000));
+    const left = Math.max(0, Math.round((state.endTime - Date.now()) / 1000));
+    if (left === state.timeLeft) return; // ticks every 500ms; repaint only when the second changes
+    state.timeLeft = left;
     updateDisplay();
     if (state.timeLeft <= 0) {
       clearInterval(state.timer);
@@ -246,6 +268,11 @@ function openSettings() {
 
 function closeSettings() {
   showView(state.prevView);
+  // Resume only if openSettings() paused it; a timer the user paused stays paused.
+  if (state.wasRunningBeforeSettings) {
+    state.wasRunningBeforeSettings = false;
+    pauseTimer(state.view); // toggles isPaused off, resets endTime and the button
+  }
 }
 
 document.getElementById('home-settings-btn').addEventListener('click', () => { playSound('button'); openSettings(); });
@@ -256,6 +283,7 @@ document.getElementById('settings-back-btn').addEventListener('click', () => { p
 // ── Language system ─────────────────────────
 function applyLang(lang) {
   state.lang = lang;
+  document.documentElement.lang = lang;
   const S = STRINGS[lang];
   document.querySelectorAll('[data-i18n]').forEach(el => {
     if (el.textContent !== undefined) el.textContent = S[el.dataset.i18n] ?? el.textContent;
@@ -288,7 +316,7 @@ applyLang('es');
 // ── Theme system ────────────────────────────
 const THEMES = {
   noqui: {
-    pet:                      '../img/ñoqui.gif',
+    pet:                      'img/ñoqui.gif',
     primary:                  '#805449',
     primaryContainer:         '#fec4b5',
     onPrimary:                '#fff7f6',
@@ -447,7 +475,7 @@ function saveSettings() {
 function loadSettings() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem('dorodoro')); } catch (_) {}
-  if (!saved) return;
+  if (!saved) { applyTheme('noqui'); return; } // first launch: default theme + pet
 
   // Theme
   if (saved.theme) {

@@ -1,84 +1,10 @@
 <!DOCTYPE html>
-<html class="light" lang="en">
+<html class="light" lang="es">
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script>
-  tailwind.config = {
-    darkMode: "class",
-    theme: {
-      extend: {
-        colors: {
-          "tertiary": "#6a5c5b",
-          "primary": "#805449",
-          "secondary-fixed": "#ebe1d6",
-          "on-surface": "#37331c",
-          "on-error": "#fff7f6",
-          "on-background": "#37331c",
-          "on-tertiary-fixed-variant": "#6d5f5f",
-          "on-tertiary": "#fff7f6",
-          "secondary-fixed-dim": "#ddd3c9",
-          "inverse-on-surface": "#a29d8c",
-          "surface": "#fff9ec",
-          "tertiary-fixed": "#fde9e8",
-          "surface-container-high": "#f0e8cb",
-          "primary-fixed": "#fec4b5",
-          "surface-container-lowest": "#ffffff",
-          "surface-container-highest": "#ebe3c2",
-          "tertiary-container": "#fde9e8",
-          "error": "#a83836",
-          "primary-dim": "#72493d",
-          "primary-fixed-dim": "#efb7a8",
-          "secondary-dim": "#59524a",
-          "on-primary": "#fff7f6",
-          "on-secondary-fixed": "#443e37",
-          "outline-variant": "#bab294",
-          "secondary": "#655e56",
-          "primary-container": "#fec4b5",
-          "tertiary-dim": "#5d504f",
-          "surface-variant": "#ebe3c2",
-          "surface-container-low": "#fbf3db",
-          "inverse-surface": "#100e05",
-          "outline": "#817b5f",
-          "tertiary-fixed-dim": "#eedbda",
-          "on-secondary": "#fff8f2",
-          "surface-container": "#f6eed3",
-          "on-tertiary-fixed": "#504343",
-          "error-container": "#fa746f",
-          "on-primary-fixed-variant": "#6f463b",
-          "on-primary-container": "#653d32",
-          "error-dim": "#67040d",
-          "background": "#fff9ec",
-          "on-secondary-container": "#575149",
-          "on-tertiary-container": "#635555",
-          "surface-tint": "#805449",
-          "surface-bright": "#fff9ec",
-          "inverse-primary": "#fec4b5",
-          "on-surface-variant": "#655f46",
-          "on-secondary-fixed-variant": "#615a52",
-          "on-error-container": "#6e0a12",
-          "on-primary-fixed": "#4f2b21",
-          "surface-dim": "#e3daba",
-          "secondary-container": "#ebe1d6"
-        },
-        borderRadius: {
-          "DEFAULT": "1rem",
-          "lg": "2rem",
-          "xl": "3rem",
-          "full": "9999px"
-        },
-        fontFamily: {
-          "headline": ["Plus Jakarta Sans"],
-          "body": ["Be Vietnam Pro"],
-          "label": ["Be Vietnam Pro"]
-        }
-      }
-    }
-  }
-</script>
+<link rel="stylesheet" href="fonts/fonts.css"/>
+<link rel="stylesheet" href="tailwind.css"/>
 <link rel="stylesheet" href="styles.css"/>
 <style id="theme-style"></style>
 </head>
@@ -97,7 +23,7 @@
       <button id="home-settings-btn" class="text-on-surface-variant hover:scale-110 transition-transform">
         <span class="material-symbols-outlined">settings</span>
       </button>
-      <button class="text-on-surface-variant hover:scale-110 transition-transform" onclick="window.close()">
+      <button class="text-on-surface-variant hover:scale-110 transition-transform" onclick="closeApp()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -209,7 +135,7 @@
     <div class="flex gap-4 app-no-drag">
       <span id="focus-cycle-indicator" class="text-on-surface-variant font-label text-sm font-medium"></span>
       <span id="focus-settings-btn" class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:scale-110 transition-transform">settings</span>
-      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="window.close()">
+      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="closeApp()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -264,7 +190,7 @@
     <div class="flex gap-4 app-no-drag">
       <span id="break-cycle-indicator" class="text-on-surface-variant font-label text-sm font-medium"></span>
       <span id="break-settings-btn" class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:scale-110 transition-transform">settings</span>
-      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="window.close()">
+      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="closeApp()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -324,7 +250,7 @@
       <button id="settings-back-btn" class="text-on-surface-variant hover:scale-105 transition-transform">
         <span class="material-symbols-outlined">arrow_back</span>
       </button>
-      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="window.close()">
+      <button class="text-on-surface-variant hover:scale-105 transition-transform" onclick="closeApp()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>

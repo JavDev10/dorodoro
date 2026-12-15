@@ -14,12 +14,8 @@ html, body {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-.app-drag {
-  -webkit-app-region: drag;
-}
-.app-no-drag {
-  -webkit-app-region: no-drag;
-}
+/* .app-drag / .app-no-drag mark drag regions; the dragging itself
+   is done in app.js via Tauri's startDragging(). */
 
 .view {
   display: none;
@@ -32,8 +28,10 @@ html, body {
   display: flex;
 }
 
+/* No stroke-dashoffset transition: animating it on every tick kept the
+   webview repainting (~11% of a core vs <1% without). In a 25-min focus the
+   ring moves under half a pixel per second, so the animation was invisible. */
 .progress-ring {
-  transition: stroke-dashoffset 0.5s ease;
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
 }
