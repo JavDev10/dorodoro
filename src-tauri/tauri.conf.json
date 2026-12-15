@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DoroDoro",
-  "version": "1.1.0",
+  "version": "../package.json",
   "identifier": "com.dorodoro.app",
   "build": {
     "frontendDist": "../renderer",
@@ -38,5 +38,16 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMzQ0E3MjZEQkY2OENCN0UKUldSK3kyaS9iWExLdzRJZWZQUFZwTHMvd3RhNDhzUVVVeUJSVUxrS3lVMGl1alkxNGlQQXlsb1EK",
+      "endpoints": [
+        "https://github.com/JavDev10/dorodoro/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

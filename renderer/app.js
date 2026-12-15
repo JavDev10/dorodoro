@@ -2,7 +2,7 @@ const CIRCUMFERENCE = 2 * Math.PI * 43; // ≈ 270.18
 
 // ── Window (Tauri) ───────────────────────────
 // window.__TAURI__ exists because tauri.conf.json sets withGlobalTauri.
-// Opened as a plain file in a browser it is undefined, and these fall back.
+// The app only runs inside Tauri: the timer below needs its commands.
 const appWindow = window.__TAURI__?.window.getCurrentWindow();
 
 function closeApp() {
@@ -54,6 +54,19 @@ const STRINGS = {
     'settings-theme':   'Tema',
     'settings-language':'Idioma',
     'settings-volume':  'Volumen',
+    'stats-today':      'hoy',
+    'stats-day':        'día',
+    'stats-days':       'días',
+    'stats-today-label':  'Pomodoros completados hoy',
+    'stats-streak-label': 'Racha: días seguidos con al menos un pomodoro',
+    'label-close':      'Cerrar',
+    'label-back':       'Volver',
+    'label-increase':   'Aumentar',
+    'label-decrease':   'Disminuir',
+    'update-btn':       'Actualizar',
+    'update-title':     'Nueva versión {v} disponible',
+    'update-installing':'Instalando…',
+    'update-error':     'Error',
   },
   en: {
     'setup-title':      'Setup Session',
@@ -72,6 +85,19 @@ const STRINGS = {
     'settings-theme':   'Theme',
     'settings-language':'Language',
     'settings-volume':  'Volume',
+    'stats-today':      'today',
+    'stats-day':        'day',
+    'stats-days':       'days',
+    'stats-today-label':  'Pomodoros completed today',
+    'stats-streak-label': 'Streak: days in a row with at least one pomodoro',
+    'label-close':      'Close',
+    'label-back':       'Back',
+    'label-increase':   'Increase',
+    'label-decrease':   'Decrease',
+    'update-btn':       'Update',
+    'update-title':     'Version {v} available',
+    'update-installing':'Installing…',
+    'update-error':     'Error',
   }
 };
 
@@ -87,8 +113,8 @@ const state = {
   totalTime: 0,
   isPaused: false,
   wasRunningBeforeSettings: false,
-  timer: null,
-  endTime: 0
+  timerGen: 0, // generation of the running Rust countdown; events from others are ignored
+  updateVersion: null, // set when update_check finds a newer release
 };
 
 // ── View switching ──────────────────────────
@@ -96,6 +122,47 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
   state.view = name;
+  if (name === 'home') renderStats(); // the day may have changed
+}
+
+// ── Stats ───────────────────────────────────
+// localStorage 'dorodoro-stats' = { days: { 'YYYY-MM-DD': completedFocusCount } }
+const STATS_KEY = 'dorodoro-stats';
+
+function dayKey(d = new Date()) { // local date, not UTC
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function loadStats() {
+  try { return JSON.parse(localStorage.getItem(STATS_KEY)) ?? { days: {} }; }
+  catch (_) { return { days: {} }; }
+}
+
+function recordPomodoro() {
+  const stats = loadStats();
+  const key = dayKey();
+  stats.days[key] = (stats.days[key] ?? 0) + 1;
+  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  renderStats();
+}
+
+// Consecutive days with at least one pomodoro, ending today. If today has none
+// yet, the streak still counts up to yesterday: it is only lost after a full day.
+function currentStreak(days) {
+  const d = new Date();
+  if (!days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+function renderStats() {
+  const { days } = loadStats();
+  const S = STRINGS[state.lang];
+  const today = days[dayKey()] ?? 0;
+  const streak = currentStreak(days);
+  document.getElementById('stat-today').textContent = `${today} ${S['stats-today']}`;
+  document.getElementById('stat-streak').textContent = `${streak} ${streak === 1 ? S['stats-day'] : S['stats-days']}`;
 }
 
 // ── Formatting ──────────────────────────────
@@ -127,27 +194,33 @@ function updateCycleIndicator() {
 }
 
 // ── Timer core ──────────────────────────────
-function startTimer() {
-  clearInterval(state.timer);
+// The countdown runs in Rust (src-tauri/src/timer.rs): it keeps time while
+// WebView2 throttles a hidden page, and drives the taskbar progress bar.
+// It emits 'timer-tick' once per second and 'timer-done' at zero.
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+listen('timer-tick', ({ payload }) => {
+  if (payload.generation !== state.timerGen) return;
+  state.timeLeft = payload.left;
+  updateDisplay();
+});
+
+listen('timer-done', ({ payload: generation }) => {
+  if (generation !== state.timerGen) return;
+  onTimerEnd();
+});
+
+async function startTimer() {
   state.isPaused = false;
   resetPauseButton();
-  state.endTime = Date.now() + state.timeLeft * 1000;
-  state.timer = setInterval(() => {
-    if (state.isPaused) return;
-    const left = Math.max(0, Math.round((state.endTime - Date.now()) / 1000));
-    if (left === state.timeLeft) return; // ticks every 500ms; repaint only when the second changes
-    state.timeLeft = left;
-    updateDisplay();
-    if (state.timeLeft <= 0) {
-      clearInterval(state.timer);
-      onTimerEnd();
-    }
-  }, 500);
+  state.timerGen = await invoke('timer_start', { seconds: state.timeLeft });
 }
 
 function onTimerEnd() {
   playSound('stop');
   if (state.view === 'focus') {
+    recordPomodoro(); // a pomodoro counts when its focus phase runs to zero
     // Always do break after focus
     beginBreak();
   } else if (state.view === 'break') {
@@ -157,7 +230,7 @@ function onTimerEnd() {
     } else {
       // All cycles done → back to home
       state.currentCycle = 0;
-      clearInterval(state.timer);
+      invoke('timer_stop'); // clears the taskbar progress
       showView('home');
     }
   }
@@ -184,10 +257,11 @@ function beginBreak() {
 
 function pauseTimer(view) {
   state.isPaused = !state.isPaused;
-  if (!state.isPaused) {
-    // Resuming: recalculate endTime so elapsed pause time isn't counted
-    state.endTime = Date.now() + state.timeLeft * 1000;
-  }
+  invoke(state.isPaused ? 'timer_pause' : 'timer_resume');
+  updatePauseButton(view);
+}
+
+function updatePauseButton(view) {
   const S = STRINGS[state.lang];
   const icon = document.getElementById(view + '-pause-icon');
   const text = document.getElementById(view + '-pause-text');
@@ -206,7 +280,7 @@ function resetPauseButton() {
 }
 
 function stopSession() {
-  clearInterval(state.timer);
+  invoke('timer_stop');
   state.currentCycle = 0;
   state.isPaused = false;
   resetPauseButton();
@@ -214,26 +288,57 @@ function stopSession() {
 }
 
 // ── Input adjusters ─────────────────────────
+// Limits and suffix live on the input's ▲ button (data-min/max/suffix).
+function adjustInput(targetId, delta) {
+  const input = document.getElementById(targetId);
+  const { min, max, suffix } = document.querySelector(`.btn-up[data-target="${targetId}"]`).dataset;
+  const val = Math.max(+min, Math.min(+max, parseInt(input.dataset.value) + delta));
+
+  input.dataset.value = val;
+  input.value = val + suffix;
+
+  if (targetId === 'input-focus') state.focusMin = val;
+  else if (targetId === 'input-break') state.breakMin = val;
+  else if (targetId === 'input-cycles') state.cycles = val;
+  saveSettings();
+}
+
 document.querySelectorAll('.btn-up, .btn-down').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const targetId = btn.dataset.target;
-    const input = document.getElementById(targetId);
-    const min = parseInt(btn.dataset.min);
-    const max = parseInt(btn.dataset.max);
-    const suffix = btn.dataset.suffix;
-    let val = parseInt(input.dataset.value);
+  btn.addEventListener('click', () => adjustInput(btn.dataset.target, btn.classList.contains('btn-up') ? 1 : -1));
+});
 
-    val += btn.classList.contains('btn-up') ? 1 : -1;
-    val = Math.max(min, Math.min(max, val));
-
-    input.dataset.value = val;
-    input.value = val + suffix;
-
-    if (targetId === 'input-focus') state.focusMin = val;
-    else if (targetId === 'input-break') state.breakMin = val;
-    else if (targetId === 'input-cycles') state.cycles = val;
-    saveSettings();
+// Mouse wheel over a field (input or its arrows): up = +1, down = -1.
+// ↑/↓ do the same while the field has keyboard focus.
+['input-focus', 'input-break', 'input-cycles'].forEach(id => {
+  const input = document.getElementById(id);
+  input.parentElement.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.deltaY) adjustInput(id, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      adjustInput(id, e.key === 'ArrowUp' ? 1 : -1);
+    }
   });
+});
+
+// ── Keyboard shortcuts ──────────────────────
+// Space: pause/resume · Esc: stop the session (or leave Settings)
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const running = state.view === 'focus' || state.view === 'break';
+  if (e.code === 'Space' && running) {
+    e.preventDefault(); // otherwise Space would also click the focused button
+    playSound('button');
+    pauseTimer(state.view);
+  } else if (e.key === 'Escape' && running) {
+    playSound('button');
+    stopSession();
+  } else if (e.key === 'Escape' && state.view === 'settings') {
+    playSound('button');
+    closeSettings();
+  }
 });
 
 // ── Button wiring ───────────────────────────
@@ -254,12 +359,8 @@ function openSettings() {
   state.prevView = state.view;
   // Auto-pause timer if it's running
   if ((state.view === 'focus' || state.view === 'break') && !state.isPaused) {
-    state.isPaused = true;
     state.wasRunningBeforeSettings = true;
-    const icon = document.getElementById(state.view + '-pause-icon');
-    const text = document.getElementById(state.view + '-pause-text');
-    if (icon) icon.textContent = 'play_arrow';
-    if (text) text.textContent = STRINGS[state.lang]['btn-resume'];
+    pauseTimer(state.view);
   } else {
     state.wasRunningBeforeSettings = false;
   }
@@ -271,7 +372,7 @@ function closeSettings() {
   // Resume only if openSettings() paused it; a timer the user paused stays paused.
   if (state.wasRunningBeforeSettings) {
     state.wasRunningBeforeSettings = false;
-    pauseTimer(state.view); // toggles isPaused off, resets endTime and the button
+    pauseTimer(state.view); // toggles isPaused off, resumes the Rust timer, fixes the button
   }
 }
 
@@ -288,6 +389,25 @@ function applyLang(lang) {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     if (el.textContent !== undefined) el.textContent = S[el.dataset.i18n] ?? el.textContent;
   });
+  // Icon-only controls: translated accessible name + hover tooltip
+  document.querySelectorAll('[data-i18n-label]').forEach(el => {
+    const label = S[el.dataset.i18nLabel];
+    if (label) { el.setAttribute('aria-label', label); el.title = label; }
+  });
+  // ▲/▼ adjusters: "Aumentar enfoque", "Decrease cycles"…
+  const FIELD_LABEL = { 'input-focus': 'label-focus', 'input-break': 'label-break', 'input-cycles': 'label-cycles' };
+  document.querySelectorAll('.btn-up, .btn-down').forEach(b => {
+    const action = S[b.classList.contains('btn-up') ? 'label-increase' : 'label-decrease'];
+    const label = `${action} ${S[FIELD_LABEL[b.dataset.target]].toLowerCase()}`;
+    b.setAttribute('aria-label', label);
+    b.title = label;
+  });
+  // Elements with visible text that only need a translated tooltip
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = S[el.dataset.i18nTitle] ?? el.title;
+  });
+  renderStats();
+  renderUpdate();
   // Keep pause buttons in sync with current paused state
   ['focus', 'break'].forEach(v => {
     const text = document.getElementById(v + '-pause-text');
@@ -316,7 +436,7 @@ applyLang('es');
 // ── Theme system ────────────────────────────
 const THEMES = {
   noqui: {
-    pet:                      'img/ñoqui.gif',
+    pet:                      'img/noqui.webp',
     primary:                  '#805449',
     primaryContainer:         '#fec4b5',
     onPrimary:                '#fff7f6',
@@ -513,5 +633,37 @@ function loadSettings() {
   if (saved.breakMin) { state.breakMin = saved.breakMin; setInput('input-break',  saved.breakMin, ' min'); }
   if (saved.cycles)   { state.cycles   = saved.cycles;   setInput('input-cycles', saved.cycles,   '');     }
 }
+
+// ── Updates ─────────────────────────────────
+// src-tauri/src/updater.rs. A failed check (offline, no release yet) is ignored.
+function renderUpdate() {
+  if (!state.updateVersion) return;
+  const btn = document.getElementById('update-btn');
+  const label = STRINGS[state.lang]['update-title'].replace('{v}', state.updateVersion);
+  btn.classList.replace('hidden', 'flex');
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+
+setTimeout(() => {
+  invoke('update_check')
+    .then(version => { state.updateVersion = version; renderUpdate(); })
+    .catch(err => console.warn('update check failed:', err));
+}, 3000); // after startup, so it never slows the first paint
+
+document.getElementById('update-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('update-btn');
+  const text = document.getElementById('update-text');
+  const S = STRINGS[state.lang];
+  btn.disabled = true;
+  text.textContent = S['update-installing'];
+  try {
+    await invoke('update_install'); // on Windows the app exits and the installer runs
+  } catch (err) {
+    console.warn('update failed:', err);
+    text.textContent = S['update-error'];
+    btn.disabled = false;
+  }
+});
 
 loadSettings();

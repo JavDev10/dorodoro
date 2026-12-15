@@ -37,6 +37,8 @@ html, body {
 }
 
 input { -webkit-user-select: none; user-select: none; }
+/* Read-only fields are changed with ▲/▼, wheel or arrow keys: no text caret */
+input[readonly] { caret-color: transparent; }
 
 input[type="range"] { -webkit-appearance: none; appearance: none; height: 8px; background: #f6eed3; border-radius: 9999px; cursor: pointer; }
 input[type="range"]::-webkit-slider-thumb {

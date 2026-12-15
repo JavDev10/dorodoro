@@ -1,6 +1,6 @@
 {
   "name": "doro-doro",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Compact Pomodoro Timer Widget",
   "private": true,
   "scripts": {
@@ -8,6 +8,7 @@
     "fonts": "node scripts/fetch-fonts.mjs",
     "start": "tauri dev",
     "dist": "tauri build",
+    "dist:release": "tauri build --config src-tauri/tauri.release.conf.json",
     "tauri": "tauri"
   },
   "devDependencies": {
