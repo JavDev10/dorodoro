@@ -67,6 +67,10 @@ const STRINGS = {
     'update-title':     'Nueva versión {v} disponible',
     'update-installing':'Instalando…',
     'update-error':     'Error',
+    'theme-xmas':       'Navidad',
+    'theme-xmas-locked':'Inicia un pomodoro en diciembre para desbloquearlo',
+    'toast-xmas':       '¡Tema Navidad desbloqueado!',
+    'toast-use':        'Usar',
   },
   en: {
     'setup-title':      'Setup Session',
@@ -98,6 +102,10 @@ const STRINGS = {
     'update-title':     'Version {v} available',
     'update-installing':'Installing…',
     'update-error':     'Error',
+    'theme-xmas':       'Christmas',
+    'theme-xmas-locked':'Start a pomodoro in December to unlock it',
+    'toast-xmas':       'Christmas theme unlocked!',
+    'toast-use':        'Use it',
   }
 };
 
@@ -164,6 +172,63 @@ function renderStats() {
   document.getElementById('stat-today').textContent = `${today} ${S['stats-today']}`;
   document.getElementById('stat-streak').textContent = `${streak} ${streak === 1 ? S['stats-day'] : S['stats-days']}`;
 }
+
+// ── Unlockable themes ───────────────────────
+// localStorage 'dorodoro-unlocks' = { xmas: 'YYYY-MM-DD' } (day it was unlocked).
+// "xmas" starts locked and unlocks for good the first time a focus phase
+// starts in December (local time).
+const UNLOCKS_KEY = 'dorodoro-unlocks';
+
+function loadUnlocks() {
+  try { return JSON.parse(localStorage.getItem(UNLOCKS_KEY)) ?? {}; }
+  catch (_) { return {}; }
+}
+
+function isThemeUnlocked(name) {
+  return name !== 'xmas' || !!loadUnlocks().xmas;
+}
+
+// Locked: disabled button with a lock icon and a hint tooltip
+function renderUnlocks() {
+  const btn = document.querySelector('.theme-btn[data-theme="xmas"]');
+  const icon = btn.querySelector('.material-symbols-outlined');
+  const locked = !isThemeUnlocked('xmas');
+  const S = STRINGS[state.lang];
+  btn.disabled = locked;
+  icon.textContent = locked ? 'lock' : 'park';
+  btn.title = locked ? S['theme-xmas-locked'] : '';
+}
+
+function checkSeasonalUnlocks() {
+  if (new Date().getMonth() !== 11 || isThemeUnlocked('xmas')) return; // 11 = December
+  const unlocks = loadUnlocks();
+  unlocks.xmas = dayKey();
+  localStorage.setItem(UNLOCKS_KEY, JSON.stringify(unlocks));
+  renderUnlocks();
+  showUnlockToast();
+}
+
+// Small toast at the top; "Use" switches to the theme. Hides itself after 6s.
+let toastTimer = null;
+function showUnlockToast() {
+  const toast = document.getElementById('toast');
+  const S = STRINGS[state.lang];
+  document.getElementById('toast-text').textContent = S['toast-xmas'];
+  document.getElementById('toast-use').textContent = S['toast-use'];
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 6000);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  document.getElementById('toast').classList.remove('show');
+}
+
+document.getElementById('toast-use').addEventListener('click', () => {
+  hideToast();
+  document.querySelector('.theme-btn[data-theme="xmas"]').click(); // applies + saves like a normal pick
+});
 
 // ── Formatting ──────────────────────────────
 function formatTime(s) {
@@ -238,6 +303,7 @@ function onTimerEnd() {
 
 // ── Session control ─────────────────────────
 function beginFocus() {
+  checkSeasonalUnlocks();
   state.timeLeft = state.focusMin * 60;
   state.totalTime = state.focusMin * 60;
   updateCycleIndicator();
@@ -408,6 +474,7 @@ function applyLang(lang) {
   });
   renderStats();
   renderUpdate();
+  renderUnlocks();
   // Keep pause buttons in sync with current paused state
   ['focus', 'break'].forEach(v => {
     const text = document.getElementById(v + '-pause-text');
@@ -507,6 +574,27 @@ const THEMES = {
     borderColor:              '#201e28',
     ringTrack:                '#3c3948',
   },
+  // Christmas: pine-green surfaces, gold accents, a cranberry card and a
+  // cranberry "ribbon" frame on the timer views. Gold (not red) is the
+  // primary so values and the brand stay readable on the dark green.
+  xmas: {
+    pet:                      'img/tree.svg', // tree whose lights blink (CSS inside the SVG)
+    primary:                  '#e9b949', // gold
+    primaryContainer:         '#b8323c', // cranberry
+    onPrimary:                '#fff8e7',
+    surface:                  '#14352a', // pine
+    surfaceContainerLowest:   '#0d241c',
+    surfaceContainerLow:      '#123026',
+    surfaceContainer:         '#1b4335',
+    surfaceContainerHigh:     '#21503f',
+    surfaceContainerHighest:  '#2a5e4a',
+    tertiaryContainer:        '#8e2430', // cranberry card
+    onSurface:                '#fbf3e4', // snow cream
+    onSurfaceVariant:         '#c9dccf',
+    onTertiaryContainer:      '#f6dcc0',
+    borderColor:              '#8e2430', // ribbon
+    ringTrack:                '#2a5e4a',
+  },
 };
 
 function applyTheme(name) {
@@ -597,7 +685,8 @@ function loadSettings() {
   try { saved = JSON.parse(localStorage.getItem('dorodoro')); } catch (_) {}
   if (!saved) { applyTheme('noqui'); return; } // first launch: default theme + pet
 
-  // Theme
+  // Theme (a saved theme that is somehow still locked falls back to the default)
+  if (saved.theme && !isThemeUnlocked(saved.theme)) saved.theme = 'noqui';
   if (saved.theme) {
     applyTheme(saved.theme);
     document.querySelectorAll('.theme-btn').forEach(b => {

@@ -283,22 +283,26 @@
     <!-- Theme block -->
     <section class="bg-surface-container-lowest p-6 rounded-lg flex flex-col gap-4">
       <label class="font-headline font-bold text-sm uppercase tracking-widest text-on-surface-variant" data-i18n="settings-theme">Theme</label>
-      <div class="grid grid-cols-2 gap-2">
-        <button class="theme-btn active-theme py-2.5 px-4 rounded-full bg-gradient-to-br from-primary to-primary-container text-white font-bold flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="noqui">
+      <div class="grid grid-cols-3 gap-2">
+        <button class="theme-btn active-theme py-2.5 px-3 rounded-full bg-gradient-to-br from-primary to-primary-container text-white font-bold flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="noqui">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">light_mode</span>
           Ñoqui
         </button>
-        <button class="theme-btn py-2.5 px-4 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="chloe">
+        <button class="theme-btn py-2.5 px-3 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="chloe">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">deceased</span>
           Chloe
         </button>
-        <button class="theme-btn py-2.5 px-4 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="max">
+        <button class="theme-btn py-2.5 px-3 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="max">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">tsunami</span>
           Max
         </button>
-        <button class="theme-btn py-2.5 px-4 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="black">
+        <button class="theme-btn py-2.5 px-3 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="black">
           <span class="material-symbols-outlined text-sm" aria-hidden="true">dark_mode</span>
           Black
+        </button>
+        <button class="theme-btn py-2.5 px-3 rounded-full bg-surface-container-high text-on-surface font-medium flex items-center justify-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 text-xs" data-theme="xmas">
+          <span class="material-symbols-outlined text-sm" aria-hidden="true">park</span>
+          <span data-i18n="theme-xmas">Navidad</span>
         </button>
       </div>
     </section>
@@ -336,6 +340,13 @@
     </div>
   </div>
 </div>
+<!-- Unlock toast (showUnlockToast in app.js). Fixed xmas colours, not themed. -->
+<div id="toast" class="toast fixed top-3 left-1/2 z-50 flex items-center gap-2 whitespace-nowrap rounded-full bg-[#14352a] text-[#fbf3e4] border-2 border-[#e9b949] pl-3 pr-1.5 py-1.5 text-xs font-bold shadow-lg" role="status" aria-live="polite">
+  <span class="material-symbols-outlined text-base text-[#e9b949]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">park</span>
+  <span id="toast-text"></span>
+  <button id="toast-use" class="rounded-full bg-[#e9b949] text-[#14352a] px-3 py-1 font-bold hover:scale-105 transition-transform"></button>
+</div>
+
 <script src="app.js"></script>
 
 </body>

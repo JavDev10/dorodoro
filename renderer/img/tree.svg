@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Pet for the "xmas" theme: a little tree whose lights switch on and off.
+       Lights blink in discrete steps (steps(1)), so the webview only repaints
+       when one toggles instead of every frame. -->
+  <style>
+    .light { animation: blink 1.6s steps(1, end) infinite; }
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: .28; } 100% { opacity: 1; } }
+    .t1 { animation-duration: 1.2s; animation-delay: -.3s; }
+    .t2 { animation-duration: 1.7s; animation-delay: -1.1s; }
+    .t3 { animation-duration: 2.1s; animation-delay: -.6s; }
+    .t4 { animation-duration: 1.4s; animation-delay: -1.3s; }
+    .t5 { animation-duration: 1.9s; animation-delay: -.2s; }
+    .star-glow { animation: blink 2.4s steps(1, end) infinite; animation-delay: -.9s; }
+    @media (prefers-reduced-motion: reduce) { .light, .star-glow { animation: none; } }
+  </style>
+  <defs>
+    <radialGradient id="g-red"><stop offset="0" stop-color="#ff5a5f" stop-opacity=".75"/><stop offset="1" stop-color="#ff5a5f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-gold"><stop offset="0" stop-color="#ffd166" stop-opacity=".8"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-cream"><stop offset="0" stop-color="#fff4d6" stop-opacity=".8"/><stop offset="1" stop-color="#fff4d6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-star"><stop offset="0" stop-color="#ffe08a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
+  </defs>
+
+  <!-- snow + trunk -->
+  <ellipse cx="56" cy="150" rx="40" ry="7" fill="#f6efe4" opacity=".92"/>
+  <rect x="48" y="126" width="16" height="22" rx="3" fill="#7a4a2a"/>
+  <rect x="56" y="126" width="8" height="22" rx="2" fill="#5e3820"/>
+
+  <!-- tiers: rounded triangles, right half shaded -->
+  <g stroke-linejoin="round" stroke-width="7">
+    <polygon points="56,62 100,132 12,132" fill="#2e7d4f" stroke="#2e7d4f"/>
+    <polygon points="56,62 100,132 56,132" fill="#000" opacity=".13"/>
+    <polygon points="56,40 90,100 22,100" fill="#389259" stroke="#389259"/>
+    <polygon points="56,40 90,100 56,100" fill="#000" opacity=".12"/>
+    <polygon points="56,18 80,68 32,68" fill="#43a866" stroke="#43a866"/>
+    <polygon points="56,18 80,68 56,68" fill="#000" opacity=".11"/>
+  </g>
+
+  <!-- garlands -->
+  <g fill="none" stroke="#ffd166" stroke-width="1.6" stroke-linecap="round" opacity=".55">
+    <path d="M40 52 Q56 62 72 48"/>
+    <path d="M30 84 Q58 96 82 78"/>
+    <path d="M22 118 Q56 132 88 114"/>
+  </g>
+
+  <!-- lights: halo + bulb, each group blinks on its own rhythm -->
+  <g class="light t1"><circle cx="46.4" cy="55" r="7" fill="url(#g-red)"/><circle cx="46.4" cy="55" r="3" fill="#ff5a5f"/></g>
+  <g class="light t3"><circle cx="56" cy="56" r="7" fill="url(#g-gold)"/><circle cx="56" cy="56" r="3" fill="#ffd166"/></g>
+  <g class="light t5"><circle cx="65.6" cy="52.6" r="7" fill="url(#g-cream)"/><circle cx="65.6" cy="52.6" r="3" fill="#fff4d6"/></g>
+
+  <g class="light t2"><circle cx="38.3" cy="86.9" r="7" fill="url(#g-gold)"/><circle cx="38.3" cy="86.9" r="3.2" fill="#ffd166"/></g>
+  <g class="light t4"><circle cx="54.4" cy="88.7" r="7" fill="url(#g-red)"/><circle cx="54.4" cy="88.7" r="3.2" fill="#ff5a5f"/></g>
+  <g class="light t1"><circle cx="69.8" cy="85.1" r="7" fill="url(#g-cream)"/><circle cx="69.8" cy="85.1" r="3.2" fill="#fff4d6"/></g>
+
+  <g class="light t5"><circle cx="32.2" cy="121.5" r="7.5" fill="url(#g-red)"/><circle cx="32.2" cy="121.5" r="3.4" fill="#ff5a5f"/></g>
+  <g class="light t3"><circle cx="48.9" cy="124.1" r="7.5" fill="url(#g-cream)"/><circle cx="48.9" cy="124.1" r="3.4" fill="#fff4d6"/></g>
+  <g class="light t2"><circle cx="65.4" cy="122.7" r="7.5" fill="url(#g-gold)"/><circle cx="65.4" cy="122.7" r="3.4" fill="#ffd166"/></g>
+  <g class="light t4"><circle cx="80.3" cy="117.9" r="7.5" fill="url(#g-red)"/><circle cx="80.3" cy="117.9" r="3.4" fill="#ff5a5f"/></g>
+
+  <!-- star -->
+  <circle class="star-glow" cx="56" cy="15" r="13" fill="url(#g-star)"/>
+  <path d="M56 4 L59.1 11.6 L67.4 12.2 L61 17.5 L63 25.6 L56 21.2 L49 25.6 L51 17.5 L44.6 12.2 L52.9 11.6 Z"
+        fill="#ffd166" stroke="#f4a62a" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
